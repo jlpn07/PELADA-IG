@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pelada FC — Avaliação</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #00c853;
+  --green-dark: #009624;
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --surface2: #1e1e1e;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f0f0;
+  --muted: #666;
+  --gold: #ffd600;
+  --silver: #b0bec5;
+  --bronze: #ff8f00;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+.app { max-width: 480px; margin: 0 auto; padding: 0 0 80px; }
+
+.header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 10; }
+.header-top { display: flex; align-items: center; justify-content: space-between; }
+.logo { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; color: var(--green); }
+.rodada-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+.rodada-badge.ativa { border-color: var(--green); color: var(--green); }
+
+.nav { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 73px; z-index: 9; }
+.nav-btn { flex: 1; padding: 14px 4px; font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 500; border: none; background: none; color: var(--muted); cursor: pointer; letter-spacing: 0.5px; text-transform: uppercase; transition: color 0.2s; border-bottom: 2px solid transparent; }
+.nav-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+.screen { display: none; padding: 20px; }
+.screen.active { display: block; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.card-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; color: var(--green); margin-bottom: 12px; }
+
+label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; }
+input, select { width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; outline: none; margin-bottom: 12px; }
+input:focus, select:focus { border-color: var(--green); }
+select option { background: var(--surface2); }
+
+.btn { width: 100%; padding: 14px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; letter-spacing: 0.3px; }
+.btn-primary { background: var(--green); color: #000; }
+.btn-primary:hover { background: var(--green-dark); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); margin-top: 8px; }
+.btn-secondary:hover { border-color: var(--green); color: var(--green); }
+.btn-danger { background: #c62828; color: white; margin-top: 8px; }
+.btn-sm { width: auto; padding: 12px 16px; font-size: 13px; }
+
+.msg { padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
+.msg-success { background: rgba(0,200,83,0.1); border: 1px solid rgba(0,200,83,0.3); color: var(--green); }
+.msg-error { background: rgba(198,40,40,0.15); border: 1px solid rgba(198,40,40,0.3); color: #ef9a9a; }
+.msg-info { background: rgba(41,121,255,0.1); border: 1px solid rgba(41,121,255,0.3); color: #82b1ff; }
+
+.player-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+.player-chip { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; cursor: pointer; text-align: center; background: var(--surface2); color: var(--muted); transition: all 0.15s; }
+.player-chip.selected { background: rgba(0,200,83,0.15); border-color: var(--green); color: var(--green); font-weight: 600; }
+
+/* Bola Cheia / Murcha */
+.destaque-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.destaque-card { border-radius: 10px; padding: 14px 12px; text-align: center; }
+.destaque-card.cheia { background: rgba(0,200,83,0.1); border: 1px solid rgba(0,200,83,0.3); }
+.destaque-card.murcha { background: rgba(198,40,40,0.1); border: 1px solid rgba(198,40,40,0.25); }
+.destaque-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+.destaque-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; }
+.destaque-nome { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 0.5px; }
+.destaque-card.cheia .destaque-nome { color: var(--green); }
+.destaque-card.murcha .destaque-nome { color: #ef9a9a; }
+.destaque-nota { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Jogador card votacao */
+.jogador-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.jogador-card-nome { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; color: var(--text); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.rating-row { margin-bottom: 12px; }
+.rating-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 6px; }
+.nota-btns { display: flex; gap: 4px; }
+.nota-btn { flex: 1; padding: 8px 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--muted); font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.1s; }
+.nota-btn.sel { background: var(--green); border-color: var(--green); color: #000; font-weight: 700; }
+
+/* Ranking */
+.rank-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.rank-item:last-child { border-bottom: none; }
+.rank-pos { font-family: 'Bebas Neue', sans-serif; font-size: 22px; width: 30px; text-align: center; color: var(--muted); flex-shrink: 0; }
+.rank-pos.gold { color: var(--gold); }
+.rank-pos.silver { color: var(--silver); }
+.rank-pos.bronze { color: var(--bronze); }
+.rank-info { flex: 1; min-width: 0; }
+.rank-name { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rank-cats { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.rank-cat { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--surface2); color: var(--muted); }
+.rank-score { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: var(--green); flex-shrink: 0; }
+
+/* Badges historico */
+.badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; }
+.badge-ataque { background: rgba(255,111,0,0.15); color: #ff8f00; border: 1px solid rgba(255,111,0,0.3); }
+.badge-defesa { background: rgba(41,121,255,0.15); color: #82b1ff; border: 1px solid rgba(41,121,255,0.3); }
+
+/* Times sorteados */
+.times-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.time-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 10px; }
+.time-header { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 1px; margin-bottom: 8px; text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.time-a .time-header { color: #00c853; }
+.time-b .time-header { color: #2979ff; }
+.time-c .time-header { color: #ff6d00; }
+.time-jogador { font-size: 12px; color: var(--text); padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; }
+.time-jogador:last-child { border-bottom: none; }
+.time-jogador-rating { font-size: 10px; color: var(--muted); }
+
+/* Progresso */
+.prog-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.prog-name { flex: 1; font-size: 13px; }
+.prog-badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; }
+.prog-badge.done { background: rgba(0,200,83,0.15); color: var(--green); }
+.prog-badge.pend { background: var(--surface2); color: var(--muted); }
+.progress-bar { height: 4px; background: var(--surface2); border-radius: 2px; margin: 8px 0 4px; }
+.progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.4s; }
+.prog-text { font-size: 11px; color: var(--muted); text-align: right; }
+
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.empty-icon { font-size: 36px; display: block; margin-bottom: 12px; }
+.hist-rodada-header { font-size: 12px; color: var(--muted); padding: 8px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 44px; }
+.toggle-pw { position: absolute; right: 12px; top: 12px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+
+.jogador-list-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.jogador-list-item:last-child { border-bottom: none; }
+.jogador-list-nome { flex: 1; font-size: 14px; }
+.btn-remover { background: none; border: 1px solid rgba(198,40,40,0.4); color: #ef9a9a; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.btn-remover:hover { background: rgba(198,40,40,0.15); }
+.add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.add-row input { margin-bottom: 0; flex: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">⚽ Pelada FC</div>
+      <div class="rodada-badge" id="rodada-badge">Sem rodada</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showScreen('votar',this)">Votar</button>
+    <button class="nav-btn" onclick="showScreen('ranking',this)">Ranking</button>
+    <button class="nav-btn" onclick="showScreen('historico',this)">Histórico</button>
+    <button class="nav-btn" onclick="showScreen('admin',this)">Admin</button>
+  </nav>
+
+  <!-- VOTAR -->
+  <div id="screen-votar" class="screen active">
+    <div id="votar-sem-rodada" class="card">
+      <span class="empty-icon">🕐</span>
+      <div class="empty">Nenhuma rodada ativa no momento.<br>Aguarde o organizador iniciar a rodada.</div>
+    </div>
+    <div id="votar-selecionar" style="display:none">
+      <div class="card">
+        <div class="card-title">Quem é você?</div>
+        <label>Selecione seu nome</label>
+        <select id="select-avaliador" onchange="selecionarAvaliador()">
+          <option value="">-- Selecione --</option>
+        </select>
+        <div id="ja-votou" class="msg msg-success" style="display:none">Você já votou nesta rodada!</div>
+        <div id="nao-escalado" class="msg msg-info" style="display:none">Você não está escalado nesta rodada.</div>
+      </div>
+    </div>
+    <div id="votar-form" style="display:none">
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Avaliando como</div>
+        <div style="font-size:18px;font-weight:600;color:var(--green)" id="nome-avaliador-label"></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Dê nota de 1 a 10 em Ataque e Defesa para cada jogador</div>
+      </div>
+      <div id="categorias-form"></div>
+      <button class="btn btn-primary" onclick="enviarVotos()">Enviar avaliações</button>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div id="screen-ranking" class="screen">
+    <div class="card" id="destaques-card" style="display:none">
+      <div class="card-title">Destaques</div>
+      <div class="destaque-row" id="destaques-row"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ranking da rodada</div>
+      <div id="ranking-content"><div class="empty">Nenhuma rodada ativa.</div></div>
+    </div>
+    <div class="card" id="progresso-card" style="display:none">
+      <div class="card-title">Votações</div>
+      <div id="progresso-content"></div>
+    </div>
+  </div>
+
+  <!-- HISTORICO -->
+  <div id="screen-historico" class="screen">
+    <div class="card">
+      <div class="card-title">Ranking geral</div>
+      <div id="historico-geral"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Rodadas anteriores</div>
+      <div id="historico-rodadas"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="screen-admin" class="screen">
+    <div id="admin-login-card" class="card">
+      <div class="card-title">Acesso Admin</div>
+      <label>Senha do organizador</label>
+      <div class="password-wrap">
+        <input type="password" id="senha-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginAdmin()">
+        <button class="toggle-pw" onclick="togglePw()">👁</button>
+      </div>
+      <button class="btn btn-primary" onclick="loginAdmin()">Entrar</button>
+      <div id="login-erro" class="msg msg-error" style="display:none;margin-top:12px">Senha incorreta.</div>
+    </div>
+    <div id="admin-painel" style="display:none">
+      <div class="card">
+        <div class="card-title">Jogadores cadastrados</div>
+        <div class="add-row">
+          <input type="text" id="novo-jogador-input" placeholder="Nome do novo jogador" onkeydown="if(event.key==='Enter')adicionarJogador()">
+          <button class="btn btn-primary btn-sm" onclick="adicionarJogador()">+ Add</button>
+        </div>
+        <div id="admin-msg-jogador" style="margin-bottom:8px"></div>
+        <div id="lista-jogadores"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Nova rodada</div>
+        <label>Data da rodada</label>
+        <input type="text" id="data-rodada" placeholder="ex: 28/04/2026">
+        <label>Escalados: <span id="count-sel" style="color:var(--green)">0</span>/18</label>
+        <div class="player-grid" id="player-grid"></div>
+        <button class="btn btn-primary" onclick="criarRodada()">Criar rodada</button>
+        <div id="admin-msg-criar" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="card-rodada-atual" style="display:none">
+        <div class="card-title">Rodada ativa</div>
+        <div id="info-rodada-atual" style="font-size:14px;color:var(--muted);margin-bottom:12px"></div>
+        <button class="btn btn-secondary" onclick="sortearTimes()">🎲 Sortear times (3x6)</button>
+        <div id="times-sorteados" style="display:none;margin-top:12px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;text-align:center">Times equilibrados pelo ranking histórico</div>
+          <div class="times-grid" id="times-grid"></div>
+          <button class="btn btn-secondary" style="margin-top:10px;font-size:13px" onclick="sortearTimes()">🔀 Sortear novamente</button>
+        </div>
+        <button class="btn btn-danger" onclick="encerrarRodada()">Encerrar e salvar no histórico</button>
+        <div id="admin-msg-enc" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Conta</div>
+        <button class="btn btn-secondary" onclick="logoutAdmin()">Sair do painel</button>
+        <button class="btn btn-danger" style="margin-top:8px" onclick="resetarTudo()">Apagar todos os dados</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SENHA = 'pelada123';
+const CATS = ["Ataque", "Defesa"];
+const JOGADORES_PADRAO = ["Allan","Arthur Bersot","Avendana","Braga","Celo","Cadu","Chicuti","CV","Doso","Deps","Leao","Giovane","Caps","Moulin","Josue","Khalil","Lukinhas","Lucca","Pedruzzi","Loro","Pedro Cosme","Perrys","Renan","Quintaes","Ratis","Renzo","Sampaio","Silvio","Theo","Viola","Joao Rafael","Joao Lucas","Luiz Andre","Gerente","Brunelli","Bernardo","Pedro H","LF","Joia"];
+
+let S = { rodada:null, votos:{}, historico:[], admin:false, avaliador:null, temp:{}, jogadores:[...JOGADORES_PADRAO] };
+let sel = new Set();
+
+function save(){ try{ localStorage.setItem('pelada3',JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const d=localStorage.getItem('pelada3'); if(d){ const p=JSON.parse(d); S={...S,...p}; if(!p.jogadores) S.jogadores=[...JOGADORES_PADRAO]; } }catch(e){} }
+
+function showScreen(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='votar') renderVotar();
+  if(id==='ranking') renderRanking();
+  if(id==='historico') renderHistorico();
+  if(id==='admin') renderAdmin();
+}
+
+function updateBadge(){
+  const el=document.getElementById('rodada-badge');
+  if(S.rodada){ const v=Object.keys(S.votos).length,n=S.rodada.jogadores.length; el.textContent=S.rodada.data+' · '+v+'/'+n; el.className='rodada-badge ativa'; }
+  else{ el.textContent='Sem rodada'; el.className='rodada-badge'; }
+}
+
+function renderVotar(){
+  updateBadge();
+  if(!S.rodada){ document.getElementById('votar-sem-rodada').style.display=''; document.getElementById('votar-selecionar').style.display='none'; document.getElementById('votar-form').style.display='none'; return; }
+  document.getElementById('votar-sem-rodada').style.display='none';
+  document.getElementById('votar-selecionar').style.display='';
+  const sel2=document.getElementById('select-avaliador');
+  sel2.innerHTML='<option value="">-- Selecione --</option>';
+  S.rodada.jogadores.forEach(j=>{ const o=document.createElement('option'); o.value=j; o.textContent=j; sel2.appendChild(o); });
+  if(S.avaliador){ sel2.value=S.avaliador; selecionarAvaliador(); }
+}
+
+function selecionarAvaliador(){
+  const nome=document.getElementById('select-avaliador').value;
+  S.avaliador=nome;
+  document.getElementById('ja-votou').style.display='none';
+  document.getElementById('nao-escalado').style.display='none';
+  document.getElementById('votar-form').style.display='none';
+  if(!nome) return;
+  if(!S.rodada.jogadores.includes(nome)){ document.getElementById('nao-escalado').style.display=''; return; }
+  if(S.votos[nome]){ document.getElementById('ja-votou').style.display=''; return; }
+  document.getElementById('nome-avaliador-label').textContent=nome;
+  document.getElementById('votar-form').style.display='';
+  renderForm(nome);
+}
+
+function renderForm(avaliador){
+  S.temp={};
+  const outros=S.rodada.jogadores.filter(j=>j!==avaliador);
+  const c=document.getElementById('categorias-form');
+  c.innerHTML='';
+  outros.forEach(jogador=>{
+    const card=document.createElement('div');
+    card.className='jogador-card';
+    const nomeEl=document.createElement('div');
+    nomeEl.className='jogador-card-nome';
+    nomeEl.textContent=jogador;
+    card.appendChild(nomeEl);
+    CATS.forEach(cat=>{
+      const key=cat+'|'+jogador;
+      const row=document.createElement('div');
+      row.className='rating-row';
+      const lbl=document.createElement('div');
+      lbl.className='rating-label';
+      lbl.textContent=cat;
+      row.appendChild(lbl);
+      const nb=document.createElement('div');
+      nb.className='nota-btns';
+      nb.id='nb-'+encodeKey(key);
+      for(let n=1;n<=10;n++){
+        const b=document.createElement('button');
+        b.className='nota-btn';
+        b.textContent=n;
+        b.onclick=()=>setNota(cat,jogador,n);
+        nb.appendChild(b);
+      }
+      row.appendChild(nb);
+      card.appendChild(row);
+    });
+    c.appendChild(card);
+  });
+}
+
+function encodeKey(k){ return k.replace(/[^a-zA-Z0-9]/g,'_'); }
+
+function setNota(cat,jogador,nota){
+  const key=cat+'|'+jogador;
+  S.temp[key]=nota;
+  const nb=document.getElementById('nb-'+encodeKey(key));
+  if(!nb) return;
+  nb.querySelectorAll('.nota-btn').forEach((b,i)=>b.classList.toggle('sel',i+1<=nota));
+}
+
+function enviarVotos(){
+  if(!S.avaliador) return;
+  const outros=S.rodada.jogadores.filter(j=>j!==S.avaliador);
+  const total=CATS.length*outros.length;
+  const preench=Object.keys(S.temp).length;
+  if(preench<total){ alert('Avalie todos os jogadores em Ataque e Defesa.\n('+preench+' de '+total+' preenchidos)'); return; }
+  S.votos[S.avaliador]={...S.temp};
+  save(); updateBadge();
+  document.getElementById('votar-form').style.display='none';
+  document.getElementById('ja-votou').style.display='';
+  alert('Avaliação enviada! Obrigado, '+S.avaliador+'! ⚽');
+}
+
+function calcRanking(){
+  if(!S.rodada) return [];
+  return S.rodada.jogadores.map(jogador=>{
+    const medias={};
+    CATS.forEach(cat=>{
+      const notas=Object.entries(S.votos).filter(([av])=>av!==jogador).map(([,v])=>v[cat+'|'+jogador]).filter(v=>v!==undefined);
+      medias[cat]=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
+    });
+    const vals=Object.values(medias).filter(v=>v!==null);
+    return { nome:jogador, medias, media:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0 };
+  }).sort((a,b)=>b.media-a.media);
+}
+
+function renderRanking(){
+  updateBadge();
+  const el=document.getElementById('ranking-content');
+  const pc=document.getElementById('progresso-card');
+  const dc=document.getElementById('destaques-card');
+  if(!S.rodada){ el.innerHTML='<div class="empty">Nenhuma rodada ativa.</div>'; pc.style.display='none'; dc.style.display='none'; return; }
+  pc.style.display='';
+  const n=S.rodada.jogadores.length,v=Object.keys(S.votos).length,pct=Math.round(v/n*100);
+  document.getElementById('progresso-content').innerHTML=
+    S.rodada.jogadores.map(j=>'<div class="prog-item"><span class="prog-name">'+j+'</span><span class="prog-badge '+(S.votos[j]?'done':'pend')+'">'+(S.votos[j]?'Votou':'Pendente')+'</span></div>').join('')+
+    '<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%"></div></div>'+
+    '<div class="prog-text">'+v+' de '+n+' votaram ('+pct+'%)</div>';
+  if(v===0){ el.innerHTML='<div class="empty">Aguardando votos...</div>'; dc.style.display='none'; return; }
+
+  const ranking=calcRanking();
+  const comNota=ranking.filter(r=>r.media>0);
+
+  if(comNota.length>=2){
+    dc.style.display='';
+    const cheia=comNota[0];
+    const murcha=comNota[comNota.length-1];
+    document.getElementById('destaques-row').innerHTML=
+      '<div class="destaque-card cheia">'+
+        '<span class="destaque-icon">⚽</span>'+
+        '<div class="destaque-label">Bola Cheia</div>'+
+        '<div class="destaque-nome">'+cheia.nome+'</div>'+
+        '<div class="destaque-nota">'+cheia.media.toFixed(2)+'</div>'+
+      '</div>'+
+      '<div class="destaque-card murcha">'+
+        '<span class="destaque-icon">🫠</span>'+
+        '<div class="destaque-label">Bola Murcha</div>'+
+        '<div class="destaque-nome">'+murcha.nome+'</div>'+
+        '<div class="destaque-nota">'+murcha.media.toFixed(2)+'</div>'+
+      '</div>';
+  } else {
+    dc.style.display='none';
+  }
+
+  const posColors=['gold','silver','bronze'];
+  el.innerHTML=ranking.map((item,i)=>{
+    const catHtml=CATS.map(c=>'<span class="rank-cat">'+c+': '+(item.medias[c]!==null?item.medias[c].toFixed(1):'-')+'</span>').join('');
+    return '<div class="rank-item"><div class="rank-pos '+(posColors[i]||'')+'">'+( i+1)+'</div><div class="rank-info"><div class="rank-name">'+item.nome+'</div><div class="rank-cats">'+catHtml+'</div></div><div class="rank-score">'+item.media.toFixed(2)+'</div></div>';
+  }).join('');
+}
+
+function calcHistoricoGeral(){
+  const acum={};
+  S.historico.forEach(rod=>{
+    rod.ranking.forEach(item=>{
+      if(!acum[item.nome]) acum[item.nome]={p:0,soma:0,cats:{}};
+      acum[item.nome].p++;
+      acum[item.nome].soma+=item.media;
+      CATS.forEach(c=>{
+        if(!acum[item.nome].cats[c]) acum[item.nome].cats[c]={s:0,n:0};
+        if(item.medias&&item.medias[c]!=null){ acum[item.nome].cats[c].s+=item.medias[c]; acum[item.nome].cats[c].n++; }
+      });
+    });
+  });
+  return Object.entries(acum).map(([nome,d])=>({
+    nome, p:d.p, media:d.soma/d.p,
+    cats: Object.fromEntries(CATS.map(c=>[c, d.cats[c]&&d.cats[c].n ? d.cats[c].s/d.cats[c].n : null]))
+  })).sort((a,b)=>b.media-a.media);
+}
+
+function renderHistorico(){
+  const gel=document.getElementById('historico-geral');
+  const rel=document.getElementById('historico-rodadas');
+  if(!S.historico.length){ gel.innerHTML='<div class="empty">Nenhuma rodada finalizada ainda.</div>'; rel.innerHTML=''; return; }
+
+  const lista=calcHistoricoGeral();
+
+  const comAtaque=lista.filter(j=>j.cats['Ataque']!==null);
+  const comDefesa=lista.filter(j=>j.cats['Defesa']!==null);
+  const melhorAtaque=comAtaque.length?[...comAtaque].sort((a,b)=>b.cats['Ataque']-a.cats['Ataque'])[0]:null;
+  const melhorDefesa=comDefesa.length?[...comDefesa].sort((a,b)=>b.cats['Defesa']-a.cats['Defesa'])[0]:null;
+
+  const posColors=['gold','silver','bronze'];
+  gel.innerHTML=lista.map((item,i)=>{
+    const catHtml=CATS.map(c=>'<span class="rank-cat">'+c+': '+(item.cats[c]!==null?item.cats[c].toFixed(1):'-')+'</span>').join('');
+    const badgeAtaque=(melhorAtaque&&item.nome===melhorAtaque.nome)?'<span class="badge badge-ataque">🔥 Melhor Ataque</span>':'';
+    const badgeDefesa=(melhorDefesa&&item.nome===melhorDefesa.nome)?'<span class="badge badge-defesa">🛡 Melhor Defesa</span>':'';
+    return '<div class="rank-item">'+
+      '<div class="rank-pos '+(posColors[i]||'')+'">'+( i+1)+'</div>'+
+      '<div class="rank-info">'+
+        '<div class="rank-name">'+item.nome+
+          '<span style="font-size:11px;color:var(--muted);">'+item.p+'x</span>'+
+          badgeAtaque+badgeDefesa+
+        '</div>'+
+        '<div class="rank-cats">'+catHtml+'</div>'+
+      '</div>'+
+      '<div class="rank-score">'+item.media.toFixed(2)+'</div>'+
+    '</div>';
+  }).join('');
+
+  rel.innerHTML=S.historico.slice().reverse().map(rod=>{
+    const top3=rod.ranking.slice(0,3).map((r,j)=>['🥇','🥈','🥉'][j]+' '+r.nome+' ('+r.media.toFixed(2)+')').join(' · ');
+    return '<div><div class="hist-rodada-header">Rodada '+rod.data+' — '+rod.jogadores.length+' jogadores</div><div style="font-size:13px;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border)">'+top3+'</div></div>';
+  }).join('');
+}
+
+function renderAdmin(){
+  if(S.admin){ document.getElementById('admin-login-card').style.display='none'; document.getElementById('admin-painel').style.display=''; renderAdminPainel(); }
+  else{ document.getElementById('admin-login-card').style.display=''; document.getElementById('admin-painel').style.display='none'; }
+}
+
+function renderAdminPainel(){
+  const sorted=[...S.jogadores].sort();
+  document.getElementById('lista-jogadores').innerHTML=sorted.map(j=>'<div class="jogador-list-item"><span class="jogador-list-nome">'+j+'</span><button class="btn-remover" onclick="removerJogador(\''+j+'\')">Remover</button></div>').join('');
+  const grid=document.getElementById('player-grid');
+  grid.innerHTML='';
+  sorted.forEach(j=>{
+    const chip=document.createElement('div');
+    chip.className='player-chip'+(sel.has(j)?' selected':'');
+    chip.textContent=j;
+    chip.onclick=()=>{ sel.has(j)?sel.delete(j):sel.add(j); document.getElementById('count-sel').textContent=sel.size; chip.classList.toggle('selected'); };
+    grid.appendChild(chip);
+  });
+  document.getElementById('count-sel').textContent=sel.size;
+  const cr=document.getElementById('card-rodada-atual');
+  if(S.rodada){ cr.style.display=''; document.getElementById('info-rodada-atual').textContent='Rodada '+S.rodada.data+' · '+S.rodada.jogadores.length+' jogadores · '+Object.keys(S.votos).length+' votaram'; }
+  else cr.style.display='none';
+}
+
+function sortearTimes(){
+  if(!S.rodada) return;
+  const jogadores=[...S.rodada.jogadores];
+  if(jogadores.length!==18){ alert('O sorteio requer exatamente 18 jogadores escalados. Atual: '+jogadores.length+'.'); return; }
+
+  const hist=calcHistoricoGeral();
+  const ratingMap={};
+  hist.forEach(j=>ratingMap[j.nome]=j.media);
+
+  // Ordena por rating desc; sem histórico recebe nota 5 (meio)
+  const ordenados=[...jogadores].sort((a,b)=>(ratingMap[b]??5)-(ratingMap[a]??5));
+
+  // Snake draft: A B C C B A  A B C C B A  A B C C B A
+  const times=[[],[],[]];
+  const snake=[0,1,2,2,1,0];
+  ordenados.forEach((j,i)=>times[snake[i%6]].push(j));
+
+  // Embaralha ordem visual dentro de cada time
+  times.forEach(t=>t.sort(()=>Math.random()-0.5));
+
+  const labels=['Time A','Time B','Time C'];
+  const classes=['time-a','time-b','time-c'];
+  document.getElementById('times-grid').innerHTML=times.map((time,ti)=>
+    '<div class="time-card '+classes[ti]+'">'+
+      '<div class="time-header">'+labels[ti]+'</div>'+
+      time.map(j=>{
+        const r=ratingMap[j];
+        return '<div class="time-jogador"><span>'+j+'</span>'+(r!==undefined?'<span class="time-jogador-rating">'+r.toFixed(1)+'</span>':'')+'</div>';
+      }).join('')+
+    '</div>'
+  ).join('');
+  document.getElementById('times-sorteados').style.display='';
+}
+
+function adicionarJogador(){
+  const inp=document.getElementById('novo-jogador-input');
+  const nome=inp.value.trim();
+  const msg=document.getElementById('admin-msg-jogador');
+  if(!nome){ msg.innerHTML='<div class="msg msg-error">Digite um nome.</div>'; return; }
+  if(S.jogadores.map(j=>j.toLowerCase()).includes(nome.toLowerCase())){ msg.innerHTML='<div class="msg msg-error">Jogador já cadastrado.</div>'; return; }
+  S.jogadores.push(nome); inp.value='';
+  save(); renderAdminPainel();
+  msg.innerHTML='<div class="msg msg-success">'+nome+' adicionado!</div>';
+  setTimeout(()=>msg.innerHTML='',3000);
+}
+
+function removerJogador(nome){
+  if(!confirm('Remover '+nome+' da lista?')) return;
+  S.jogadores=S.jogadores.filter(j=>j!==nome);
+  sel.delete(nome);
+  save(); renderAdminPainel();
+}
+
+function loginAdmin(){
+  if(document.getElementById('senha-input').value===SENHA){ S.admin=true; document.getElementById('login-erro').style.display='none'; renderAdmin(); }
+  else document.getElementById('login-erro').style.display='';
+}
+function logoutAdmin(){ S.admin=false; renderAdmin(); }
+function togglePw(){ const inp=document.getElementById('senha-input'); inp.type=inp.type==='password'?'text':'password'; }
+
+function criarRodada(){
+  const data=document.getElementById('data-rodada').value.trim();
+  const msg=document.getElementById('admin-msg-criar');
+  if(!data){ msg.innerHTML='<div class="msg msg-error">Informe a data.</div>'; return; }
+  if(sel.size<2){ msg.innerHTML='<div class="msg msg-error">Selecione ao menos 2 jogadores.</div>'; return; }
+  if(sel.size>18){ msg.innerHTML='<div class="msg msg-error">Máximo 18 jogadores.</div>'; return; }
+  if(S.rodada){ msg.innerHTML='<div class="msg msg-error">Encerre a rodada atual primeiro.</div>'; return; }
+  S.rodada={data,jogadores:[...sel]}; S.votos={}; S.avaliador=null;
+  sel=new Set(); save(); updateBadge(); renderAdminPainel();
+  msg.innerHTML='<div class="msg msg-success">Rodada criada! Compartilhe o link com o grupo.</div>';
+}
+
+function encerrarRodada(){
+  if(!confirm('Encerrar a rodada e salvar no histórico?')) return;
+  S.historico.push({data:S.rodada.data,jogadores:S.rodada.jogadores,ranking:calcRanking()});
+  S.rodada=null; S.votos={}; S.avaliador=null;
+  save(); updateBadge(); renderAdminPainel();
+  document.getElementById('admin-msg-enc').innerHTML='<div class="msg msg-success">Rodada encerrada e salva!</div>';
+}
+
+function resetarTudo(){
+  if(!confirm('Apagar TODOS os dados? Esta ação não pode ser desfeita.')) return;
+  S={rodada:null,votos:{},historico:[],admin:true,avaliador:null,temp:{},jogadores:[...JOGADORES_PADRAO]};
+  sel=new Set(); save(); updateBadge(); renderAdminPainel();
+}
+
+load(); updateBadge(); renderVotar();
+</script>
+</body>
+</html>
